@@ -55,6 +55,7 @@
 (declare-function projectile-project-root "projectile")
 (declare-function projectile-index-project-async "projectile")
 (declare-function projectile-load-project-cache "projectile")
+(declare-function projectile-save-project-buffers-picker "projectile")
 (declare-function eglot-tempel-mode "eglot-tempel")
 (declare-function flycheck-eglot-mode "flycheck-eglot")
 (declare-function slime-describe-symbol "slime")
@@ -272,7 +273,7 @@ installed), plus eglox's project buffer saver."
   "C-c l" (cons "eglot" eglox-command-map)
   "C-c h s" #'eglox-describe-symbol-dwim
   "C-c h a" 'consult-eglot-symbols
-  "C-x C-b s" #'projectile-save-project-buffers-picker)
+  "C-x C-b s" 'projectile-save-project-buffers-picker)
 
 (defcustom eglox-auto-mode-alist
   '(("\\(?:^\\|/\\)[Mm]akefile\\'" . makefile-mode)

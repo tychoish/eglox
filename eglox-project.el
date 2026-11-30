@@ -61,6 +61,7 @@
 (declare-function projectile--schedule-cache-flush "projectile")
 (declare-function projectile-persistent-cache-p "projectile")
 (declare-function projectile-file-cached-p "projectile")
+(declare-function projectile-save-project-buffers "projectile")
 (declare-function gen-run-async "gen" (fn sequence &rest args))
 
 (defun eglox-project--cache-file (_original &optional root)
