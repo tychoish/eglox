@@ -264,8 +264,15 @@ or `describe-symbol' as fallback."
   "C-c l" (cons "eglot" eglox-command-map))
 
 (defvar-keymap eglox-global-mode-map
-  :doc "Keymap active when `eglox-global-mode' is enabled."
-  "C-c l" (cons "eglot" eglox-command-map))
+  :doc "Keymap active when `eglox-global-mode' is enabled.
+
+Holds the global eglot-ecosystem bindings: `eglox-describe-symbol-dwim'
+and `consult-eglot-symbols' (a no-op key press unless consult-eglot is
+installed), plus eglox's project buffer saver."
+  "C-c l" (cons "eglot" eglox-command-map)
+  "C-c h s" #'eglox-describe-symbol-dwim
+  "C-c h a" 'consult-eglot-symbols
+  "C-x C-b s" #'projectile-save-project-buffers-picker)
 
 (defcustom eglox-auto-mode-alist
   '(("\\(?:^\\|/\\)[Mm]akefile\\'" . makefile-mode)
