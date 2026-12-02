@@ -193,5 +193,34 @@
   (should (equal (cdr (assq 'inferior-lisp-program eglox-settings))
                  "sbcl")))
 
+(defvar yaml-mode-hook)
+
+(ert-deftest eglox-global-shim-defers-heavy-eglox-and-elec-pair ()
+  "Enabling `eglox-global-mode' defers `eglox' and `elec-pair' until code use."
+  (require 'eglox-global)
+  (let ((was-enabled (bound-and-true-p eglox-global-mode))
+        (was-active (bound-and-true-p eglox--global-active))
+        (was-init (bound-and-true-p eglox-global--initialized))
+        (prog-mode-hook nil)
+        (yaml-mode-hook nil)
+        (exec-calls 0))
+    (unwind-protect
+        (progn
+          (when was-enabled (eglox-global-mode -1))
+          (cl-letf (((symbol-function 'featurep)
+                     (lambda (feat &optional _sub)
+                       (not (eq feat 'eglox))))
+                    ((symbol-function 'executable-find)
+                     (lambda (&rest _) (cl-incf exec-calls) nil)))
+            (eglox-global-mode 1)
+            (should (= exec-calls 0))
+            (should (memq #'eglox-global--mode-setup prog-mode-hook))
+            (should (memq #'eglox-global--mode-setup yaml-mode-hook))
+            (should (advice-member-p #'eglox-global--ensure-setup 'eglox-describe-symbol-dwim))))
+      (eglox-global-mode -1)
+      (setq eglox--global-active was-active
+            eglox-global--initialized was-init)
+      (when was-enabled (eglox-global-mode 1)))))
+
 (provide 'test-eglox-defaults)
 ;;; test-eglox-defaults.el ends here

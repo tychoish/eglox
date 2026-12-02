@@ -39,6 +39,7 @@
 (require 'seq)
 (require 'map)
 (require 'subr-x)
+(require 'eglox-global)
 
 (autoload 'eglox-project-mode "eglox-project" nil t)
 (autoload 'eglox-projectile-cache-warm-p "eglox-project")
@@ -196,148 +197,6 @@ or `describe-symbol' as fallback."
    (t
     (call-interactively #'describe-symbol))))
 
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-;;; Keymaps
-
-(defvar-keymap eglox-ide-map
-  :name "ide"
-  :doc "IDE/language navigation commands, attached to `eglox-command-map' at \"x\"."
-  "m" #'imenu
-  "c" #'xref-find-references
-  "d" #'xref-find-definitions
-  "p" #'xref-go-back
-  "n" #'xref-go-forward
-  "o" #'xref-find-definitions-other-window
-  "x" #'execute-extended-xref-command
-  "s" #'execute-extended-slime-command)
-
-(defvaralias 'eglox-server-map 'eglox-global-map)
-(defvar-keymap eglox-global-map
-  :name "eglot-server"
-  :doc "Eglot global server management commands."
-  "s" #'eglot
-  "r" #'eglot-reconnect
-  "k" #'eglot-shutdown
-  "l" #'eglot-list-connections
-  "c" #'execute-extended-eglot-command
-  "g" #'eglot-forget-pending-continuations)
-
-(defvar-keymap eglox-dape-map
-  :name "dape"
-  :doc "Dape debugging commands attached to `eglox-command-map' at \"d\"."
-  "d" #'dape
-  "b" #'dape-breakpoint-toggle
-  "B" #'dape-breakpoint-remove-all
-  "c" #'dape-continue
-  "n" #'dape-next
-  "s" #'dape-step-in
-  "o" #'dape-step-out
-  "p" #'dape-pause
-  "r" #'dape-restart
-  "q" #'dape-quit
-  "R" #'dape-repl
-  "e" #'dape-evaluate-expression
-  "w" #'dape-watch-dwim
-  "i" #'dape-info
-  "m" #'dape-memory)
-
-(defvar-keymap eglox-command-map
-  :name "eglot"
-  :doc "Eglot buffer and server commands prefix map."
-  "a" #'eglot-code-actions
-  "d" (cons "dape" eglox-dape-map)
-  "e" #'execute-extended-eglot-command
-  "f" #'eglot-format-buffer
-  "i" #'eglox-code-action-inline
-  "o" #'eglox-organize-imports-for-hook
-  "q" #'eglot-code-action-quickfix
-  "r" #'eglot-rename
-  "s" #'consult-eglot-symbols
-  "t" #'eglot-test-at-point
-  "u" #'eglox-update-workspace
-  "w" #'eglot-code-action-rewrite
-  "x" (cons "ide" eglox-ide-map)
-  "l" eglox-global-map)
-
-(defvaralias 'eglox-minor-mode-map 'eglox-mode-map)
-(defvar-keymap eglox-mode-map
-  :doc "Keymap active when `eglox-mode' is enabled."
-  "C-c l" (cons "eglot" eglox-command-map))
-
-(defvar-keymap eglox-global-mode-map
-  :doc "Keymap active when `eglox-global-mode' is enabled.
-
-Holds the global eglot-ecosystem bindings: `eglox-describe-symbol-dwim'
-and `consult-eglot-symbols' (a no-op key press unless consult-eglot is
-installed), plus eglox's project buffer saver."
-  "C-c l" (cons "eglot" eglox-command-map)
-  "C-c h s" #'eglox-describe-symbol-dwim
-  "C-c h a" 'consult-eglot-symbols
-  "C-x C-b s" 'projectile-save-project-buffers-picker)
-
-(defcustom eglox-auto-mode-alist
-  '(("\\(?:^\\|/\\)[Mm]akefile\\'" . makefile-mode)
-    ("\\.mk\\'" . makefile-mode)
-    ("PKGBUILD\\'" . pkgbuild-mode)
-    ("\\.proto\\'" . protobuf-mode)
-    ("\\.ninja\\'" . ninja-mode)
-    ("\\.tf\\'" . terraform-mode)
-    ("\\.tfvars\\'" . terraform-mode)
-    ("\\.tfvars\\.example\\'" . terraform-mode)
-    ("\\.sh\\'" . bash-ts-mode)
-    ("\\.bash\\'" . bash-ts-mode)
-    ("\\.bashrc\\'" . bash-ts-mode)
-    ("Dockerfile" . dockerfile-ts-mode)
-    ("\\.ya?ml\\'" . yaml-mode)
-    ("\\.go\\'" . go-ts-mode)
-    ("/go\\.work\\'" . go-mod-ts-mode)
-    ("/go\\.mod\\'" . go-mod-ts-mode)
-    ("\\.rs\\'" . rustic-mode)
-    ("/Cargo\\.lock\\'" . toml-ts-mode)
-    ("\\.py\\'" . python-ts-mode)
-    ("\\.html\\'" . web-mode)
-    ("\\.htm\\'" . web-mode)
-    ("\\.as[cp]x\\'" . web-mode)
-    ("\\.djhtml\\'" . web-mode)
-    ("\\.erb\\'" . web-mode)
-    ("\\.jsp\\'" . web-mode)
-    ("\\.mustache\\'" . web-mode)
-    ("\\.phtml\\'" . web-mode)
-    ("\\.tpl\\.php\\'" . web-mode)
-    ("\\.ts\\'" . typescript-ts-mode)
-    ("\\.js\\'" . js-ts-mode)
-    ("\\.tsx\\'" . tsx-ts-mode)
-    ("\\.css\\'" . css-ts-mode)
-    ("\\.json\\'" . json-ts-mode)
-    ("\\.toml\\'" . toml-ts-mode)
-    ("CMakeLists.txt" . cmake-ts-mode)
-    ("\\.lisp\\'" . lisp-mode)
-    ("\\.h\\'" . c-or-c++-mode)
-    ("\\.c\\'" . c-ts-mode)
-    ("\\.cpp\\'" . c++-ts-mode)
-    ("\\.cc\\'" . c++-ts-mode)
-    ("\\.hh\\'" . c++-ts-mode)
-    ("\\.cxx\\'" . c++-ts-mode)
-    ("\\.java\\'" . java-ts-mode))
-  "Alist of `(REGEXP . MODE)' associations merged into `auto-mode-alist'."
-  :type '(alist :key-type regexp :value-type symbol)
-  :group 'eglot)
-
-;;;###autoload
-(defun eglox-modes-merge-alist (current new-entries)
-  "Merge NEW-ENTRIES into CURRENT alist, overriding existing keys."
-  (let ((seen (make-hash-table :test #'equal)))
-    (seq-filter (lambda (entry)
-                  (unless (map-elt seen (car entry))
-                    (setf (map-elt seen (car entry)) t)))
-                (append new-entries current))))
-
-;;;###autoload
-(defun eglox-modes-initialize ()
-  "Merge `eglox-auto-mode-alist' into `auto-mode-alist'."
-  (setq auto-mode-alist
-        (eglox-modes-merge-alist auto-mode-alist eglox-auto-mode-alist)))
-
 (defcustom eglox-mode-hooks
   '((js-mode-hook . eglox-ensure)
     (js-ts-mode-hook . eglox-ensure)
@@ -356,8 +215,7 @@ installed), plus eglox's project buffer saver."
     (bash-ts-mode-hook . eglox-ensure)
     (bash-mode-hook . eglox-ensure)
     (sh-mode-hook . eglox-ensure)
-    (emacs-lisp-mode-hook . eglox--elisp-setup)
-    (window-selection-change-functions . eglox-activate-prioritize-visible))
+    (emacs-lisp-mode-hook . eglox--elisp-setup))
   "Alist mapping hook variables to a function or list of functions.
 Each entry has the form `(HOOK . FUNCTION)' or `(HOOK . (FUNCTION ...))'.
 Functions are registered when `eglox-global-mode' is enabled and removed
@@ -420,7 +278,7 @@ when it is disabled."
                     :rangeVariableTypes :json-false
                     :functionTypeParameters :json-false))
     (:rust-analyzer :initializationOptions
-                    (:server (:extraEnv (:RUSTUP_TOOLCHAIN ,(if (executable-find "rustup") "nightly" "stable")))
+                    (:server (:extraEnv (:RUSTUP_TOOLCHAIN "stable"))
                      :rust (:analyzerTargetDir t)
                      :cargo (:buildScripts (:enable t :features "all"))
                      :procMacro (:enable :json-false :attributes (:enable t))
@@ -478,7 +336,21 @@ Rest argument _ARGS is ignored so this can be used on hooks or advices."
                        `(("clangd" "-j=8" "--background-index" "--clang-tidy" "--cross-file-rename" "--completion-style=detailed")
                          ("clangd")
                          ("ccls")))))
-    (setq-default eglot-workspace-configuration eglox-default-server-configuration)
+    (setq-default eglot-workspace-configuration
+                  (if (executable-find "rustup")
+                      (map-into
+                       (cons (cons :rust-analyzer
+                                   '(:initializationOptions
+                                     (:server (:extraEnv (:RUSTUP_TOOLCHAIN "nightly"))
+                                      :rust (:analyzerTargetDir t)
+                                      :cargo (:buildScripts (:enable t :features "all"))
+                                      :procMacro (:enable :json-false :attributes (:enable t))
+                                      :check (:workspace t))))
+                             (seq-remove (lambda (entry)
+                                           (eq (car entry) :rust-analyzer))
+                                         eglox-default-server-configuration))
+                       'alist)
+                    eglox-default-server-configuration))
     (keymap-set eglot-mode-map "C-c l" (cons "eglot" eglox-command-map))
     (cl-defmethod eglot-client-capabilities :around (_server)
       (let* ((caps (cl-call-next-method))
@@ -873,15 +745,16 @@ Surplus buffers are queued in `eglox-activate-queue'."
 
 (defun eglox-activate-prioritize-visible (&optional window-or-frame)
   "Immediately activate WINDOW-OR-FRAME's buffer if pending in the queue."
-  (let* ((win (cond
-               ((windowp window-or-frame) window-or-frame)
-               ((framep window-or-frame) (frame-selected-window window-or-frame))
-               (t (selected-window))))
-         (buf (and (window-live-p win) (window-buffer win))))
-    (when (and buf (memq buf eglox-activate-queue))
-      (setq eglox-activate-queue (delq buf eglox-activate-queue))
-      (with-current-buffer buf
-        (eglot--maybe-activate-editing-mode)))))
+  (when eglox-activate-queue
+    (let* ((win (cond
+                 ((windowp window-or-frame) window-or-frame)
+                 ((framep window-or-frame) (frame-selected-window window-or-frame))
+                 (t (selected-window))))
+           (buf (and (window-live-p win) (window-buffer win))))
+      (when (and buf (memq buf eglox-activate-queue))
+        (setq eglox-activate-queue (delq buf eglox-activate-queue))
+        (with-current-buffer buf
+          (eglot--maybe-activate-editing-mode))))))
 
 (defun eglox-activate-dormant-visible (&optional window-or-frame)
   "Activate dormant Eglot buffers displayed in WINDOW-OR-FRAME."
@@ -973,38 +846,61 @@ Only called when `eglot' is loaded and `eglox-global-mode' is enabled."
     (setq eglox-cleanup-stale-connections-timer nil)))
 
 (defcustom eglox-settings
-  (append (when (executable-find "rustup")
-            '((rustic-rustfmt-args . "+nightly")))
-          '((dape-key-prefix . nil)
-            (dape-buffer-window-arrangement . right)
-            (show-paren-delay . 0.25)
-            (comment-auto-fill-only-comments . t)
-            (makefile-electric-keys . t)
-            (electric-pair-pairs . ((?< . ?>)
-                                    (?{ . ?})
-                                    (?\[ . ?\])))
-            (rust-mode-treesitter-derive . t)
-            (rustic-lsp-client . eglot)
-            (rustic-format-trigger . on-save)
-            (rustic-cargo-clippy-trigger-fix . on-compile)
-            (rustic-use-rust-save-some-buffers . t)
-            (rustic-clippy-arguments . "--all --all-features -- --deny warnings")
-            (terraform-format-on-save . t)
-            (terraform-indent-level . 2)
-            (web-mode-markup-indent-offset . 2)
-            (web-mode-code-indent-offset . 2)
-            (web-mode-css-indent-offset . 2)
-            (js-indent-level . 2)
-            (web-mode-enable-auto-pairing . t)
-            (web-mode-enable-auto-expanding . t)
-            (web-mode-enable-css-colorization . t)
-            (inferior-lisp-program . "sbcl")))
+  '((dape-key-prefix . nil)
+    (dape-buffer-window-arrangement . right)
+    (show-paren-delay . 0.25)
+    (comment-auto-fill-only-comments . t)
+    (makefile-electric-keys . t)
+    (electric-pair-pairs . ((?< . ?>)
+                            (?{ . ?})
+                            (?\[ . ?\])))
+    (rust-mode-treesitter-derive . t)
+    (rustic-lsp-client . eglot)
+    (rustic-format-trigger . on-save)
+    (rustic-cargo-clippy-trigger-fix . on-compile)
+    (rustic-use-rust-save-some-buffers . t)
+    (rustic-clippy-arguments . "--all --all-features -- --deny warnings")
+    (terraform-format-on-save . t)
+    (terraform-indent-level . 2)
+    (web-mode-markup-indent-offset . 2)
+    (web-mode-code-indent-offset . 2)
+    (web-mode-css-indent-offset . 2)
+    (js-indent-level . 2)
+    (web-mode-enable-auto-pairing . t)
+    (web-mode-enable-auto-expanding . t)
+    (web-mode-enable-css-colorization . t)
+    (inferior-lisp-program . "sbcl"))
   "Alist of `(SYMBOL . VALUE)' settings managed by `eglox-global-mode'."
   :type '(alist :key-type symbol :value-type sexp)
   :group 'eglot)
 
 (defvar eglox--saved-settings nil
   "Saved prior settings recorded by `eglox--apply-settings'.")
+
+(defvar eglox--owns-electric-pair-mode nil)
+(defvar eglox--global-active nil)
+(defvar eglox--pending-electric-pair-pairs nil
+  "Deferred `electric-pair-pairs' entries awaiting `elec-pair' activation.")
+
+(defun eglox--ensure-elec-pair ()
+  "Enable `electric-pair-mode' and merge `eglox' pairs on first code buffer."
+  (remove-hook 'prog-mode-hook #'eglox--ensure-elec-pair)
+  (when eglox--global-active
+    (require 'elec-pair)
+    (when (not electric-pair-mode)
+      (electric-pair-mode 1)
+      (setq eglox--owns-electric-pair-mode t))
+    (when eglox--pending-electric-pair-pairs
+      (unless (assq 'electric-pair-pairs eglox--saved-settings)
+        (let ((prior (and (default-boundp 'electric-pair-pairs)
+                          (default-value 'electric-pair-pairs))))
+          (push (cons 'electric-pair-pairs
+                      (cons (default-boundp 'electric-pair-pairs)
+                            (if (consp prior) (copy-sequence prior) prior)))
+                eglox--saved-settings)))
+      (dolist (pair eglox--pending-electric-pair-pairs)
+        (add-to-list 'electric-pair-pairs pair))
+      (setq eglox--pending-electric-pair-pairs nil))))
 
 (defun eglox--apply-settings ()
   "Apply `eglox-settings' and record prior default values."
@@ -1014,18 +910,19 @@ Only called when `eglot' is loaded and `eglox-global-mode' is enabled."
                     (value (cdr entry)))
                 (unless (and (not eglox-configure-dape)
                              (memq symbol '(dape-key-prefix dape-buffer-window-arrangement)))
-                  (when (eq symbol 'electric-pair-pairs)
-                    (require 'elec-pair))
-                  (let ((prior (and (default-boundp symbol)
-                                    (default-value symbol))))
-                    (push (cons symbol
-                                (cons (default-boundp symbol)
-                                      (if (consp prior) (copy-sequence prior) prior)))
-                          eglox--saved-settings))
-                  (if (eq symbol 'electric-pair-pairs)
-                      (dolist (pair value)
-                        (add-to-list 'electric-pair-pairs pair))
-                    (set-default symbol value)))))
+                  (if (and (eq symbol 'electric-pair-pairs)
+                           (not (featurep 'elec-pair)))
+                      (setq eglox--pending-electric-pair-pairs value)
+                    (let ((prior (and (default-boundp symbol)
+                                      (default-value symbol))))
+                      (push (cons symbol
+                                  (cons (default-boundp symbol)
+                                        (if (consp prior) (copy-sequence prior) prior)))
+                            eglox--saved-settings))
+                    (if (eq symbol 'electric-pair-pairs)
+                        (dolist (pair value)
+                          (add-to-list 'electric-pair-pairs pair))
+                      (set-default symbol value))))))
             eglox-settings)))
 
 (defun eglox--restore-settings ()
@@ -1095,8 +992,13 @@ Only called when `eglot' is loaded and `eglox-global-mode' is enabled."
   (when (and eglox-enable-yaml-pro (fboundp 'yaml-pro-mode))
     (yaml-pro-mode 1)))
 
+(defvar rustic-rustfmt-args)
+
 (defun eglox--rustic-setup ()
   "Avoid save prompts in file-visiting Rustic buffers."
+  (when (and (not (default-boundp 'rustic-rustfmt-args))
+             (executable-find "rustup"))
+    (setq-default rustic-rustfmt-args "+nightly"))
   (when buffer-file-name
     (setq-local compilation-ask-about-save nil)))
 
@@ -1110,8 +1012,6 @@ Only called when `eglot' is loaded and `eglox-global-mode' is enabled."
   :type 'boolean :group 'eglot)
 (defvar eglox--owns-project-mode nil)
 (defvar eglox--starting-project-mode nil)
-(defvar eglox--owns-electric-pair-mode nil)
-(defvar eglox--global-active nil)
 
 (defun eglox--start-project-mode ()
   "Start the project integration when programming or Projectile is used."
@@ -1132,10 +1032,9 @@ Only called when `eglot' is loaded and `eglox-global-mode' is enabled."
 
 (defun eglox--enable-global ()
   "Enable global Eglot extensions, mode hooks, and projectile integration."
-  (require 'elec-pair)
-  (when (not electric-pair-mode)
-    (electric-pair-mode 1)
-    (setq eglox--owns-electric-pair-mode t))
+  (if (or (featurep 'elec-pair) (derived-mode-p 'prog-mode))
+      (eglox--ensure-elec-pair)
+    (add-hook 'prog-mode-hook #'eglox--ensure-elec-pair))
   (when eglox-enable-project-mode
     (add-hook 'prog-mode-hook #'eglox--start-project-mode)
     (add-hook 'after-load-functions #'eglox--project-after-load)
@@ -1144,7 +1043,8 @@ Only called when `eglot' is loaded and `eglox-global-mode' is enabled."
       (eglox--start-project-mode)))
   (eglox--apply-settings)
   (eglox-modes-initialize)
-  (eglox--configure-python)
+  (when (boundp 'python-base-mode-map)
+    (eglox--configure-python))
   (eglox--add-hooks)
   (eglox--setup-dape)
   (when eglox--eglot-initialized
@@ -1152,6 +1052,8 @@ Only called when `eglot' is loaded and `eglox-global-mode' is enabled."
 
 (defun eglox--disable-global ()
   "Disable global Eglot extensions, mode hooks, timers, and advices."
+  (remove-hook 'prog-mode-hook #'eglox--ensure-elec-pair)
+  (setq eglox--pending-electric-pair-pairs nil)
   (remove-hook 'prog-mode-hook #'eglox--start-project-mode)
   (remove-hook 'after-load-functions #'eglox--project-after-load)
   (remove-hook 'cmdr-spec-projectile-activate-hook #'eglox--start-project-mode)
@@ -1177,24 +1079,6 @@ Only called when `eglot' is loaded and `eglox-global-mode' is enabled."
   (when (timerp eglox-activate-timer)
     (cancel-timer eglox-activate-timer)
     (setq eglox-activate-timer nil)))
-
-;;;###autoload
-(define-minor-mode eglox-global-mode
-  "Global minor mode bundling Eglot enhancements and stability protections."
-  :global t
-  :keymap eglox-global-mode-map
-  :group 'eglot
-  (cond
-   ((and eglox-global-mode (not eglox--global-active))
-    (setq eglox--global-active t)
-    (condition-case err
-        (eglox--enable-global)
-      (error
-       (eglox-global-mode -1)
-       (signal (car err) (cdr err)))))
-   ((and (not eglox-global-mode) eglox--global-active)
-    (eglox--disable-global)
-    (setq eglox--global-active nil))))
 
 (provide 'eglox)
 ;;; eglox.el ends here
