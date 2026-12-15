@@ -3,7 +3,7 @@
 ;; Author: sam kleinman <sam@tychoish.com>
 ;; Maintainer: sam kleinman <sam@tychoish.com>
 ;; Version: 0.1.0
-;; Package-Requires: ((emacs "29.1") (projectile "2.0") (gen "0.1.0") (annotated-completing-read "0.1"))
+;; Package-Requires: ((emacs "29.1") (projectile "2.0") (gen "0.1.0") (annotated-completing-read "0.1") (treesit-auto "0.1"))
 ;; Keywords: languages, tools, lsp, eglot
 ;; URL: https://github.com/tychoish/eglox
 
@@ -1042,6 +1042,9 @@ Only called when `eglot' is loaded and `eglox-global-mode' is enabled."
     (when (featurep 'projectile)
       (eglox--start-project-mode)))
   (eglox--apply-settings)
+  (when eglox-prefer-legacy-yaml-mode
+    (require 'treesit-auto)
+    (eglox-global--configure-treesit-auto))
   (eglox-modes-initialize)
   (when (boundp 'python-base-mode-map)
     (eglox--configure-python))

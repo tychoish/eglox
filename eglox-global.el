@@ -75,6 +75,20 @@
 (defvar eglox-global--initialized nil
   "Non-nil once `eglox' core has been initialized by `eglox-global-mode'.")
 (defvar eglox-global-mode)
+(defvar treesit-auto-langs)
+
+(defcustom eglox-prefer-legacy-yaml-mode t
+  "When non-nil, prefer `yaml-mode' over `yaml-ts-mode'.
+When `eglox-global-mode' is enabled, remap `yaml-ts-mode' to `yaml-mode'
+in `major-mode-remap-alist' and remove `yaml' from `treesit-auto-langs'."
+  :type 'boolean
+  :group 'eglot)
+
+(defvar eglox-global--added-yaml-remap nil
+  "Non-nil when `eglox-global-mode' added `yaml-ts-mode' remap.")
+
+(defvar eglox-global--removed-treesit-yaml nil
+  "Non-nil when `eglox-global-mode' removed `yaml' from `treesit-auto-langs'.")
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;; Keymaps
@@ -218,8 +232,47 @@ installed), plus eglox's project buffer saver."
 ;;;###autoload
 (defun eglox-modes-initialize ()
   "Merge `eglox-auto-mode-alist' into `auto-mode-alist'."
-  (setq auto-mode-alist
-        (eglox-modes-merge-alist auto-mode-alist eglox-auto-mode-alist)))
+  (let ((entries (if eglox-prefer-legacy-yaml-mode
+                     eglox-auto-mode-alist
+                   (seq-remove (lambda (entry)
+                                 (eq (cdr entry) 'yaml-mode))
+                               eglox-auto-mode-alist))))
+    (setq auto-mode-alist
+          (eglox-modes-merge-alist auto-mode-alist entries))))
+
+(defun eglox-global--configure-treesit-auto (&optional _file)
+  "Remove `yaml' from `treesit-auto-langs' when preferring legacy YAML."
+  (when (and eglox-global-mode
+             eglox-prefer-legacy-yaml-mode
+             (boundp 'treesit-auto-langs))
+    (when (memq 'yaml treesit-auto-langs)
+      (setq eglox-global--removed-treesit-yaml t)
+      (setq treesit-auto-langs
+            (delq 'yaml (copy-sequence treesit-auto-langs))))
+    (remove-hook 'after-load-functions #'eglox-global--configure-treesit-auto)))
+
+(defun eglox-global--apply-yaml-preference ()
+  "Apply `eglox-prefer-legacy-yaml-mode' remapping and `treesit-auto' config."
+  (when eglox-prefer-legacy-yaml-mode
+    (unless (assq 'yaml-ts-mode major-mode-remap-alist)
+      (push '(yaml-ts-mode . yaml-mode) major-mode-remap-alist)
+      (setq eglox-global--added-yaml-remap t))
+    (if (boundp 'treesit-auto-langs)
+        (eglox-global--configure-treesit-auto)
+      (add-hook 'after-load-functions #'eglox-global--configure-treesit-auto))))
+
+(defun eglox-global--restore-yaml-preference ()
+  "Restore YAML remapping and `treesit-auto-langs' modified by `eglox'."
+  (remove-hook 'after-load-functions #'eglox-global--configure-treesit-auto)
+  (when eglox-global--added-yaml-remap
+    (setq major-mode-remap-alist
+          (delete '(yaml-ts-mode . yaml-mode) major-mode-remap-alist))
+    (setq eglox-global--added-yaml-remap nil))
+  (when eglox-global--removed-treesit-yaml
+    (when (and (boundp 'treesit-auto-langs)
+               (not (memq 'yaml treesit-auto-langs)))
+      (setq treesit-auto-langs (cons 'yaml treesit-auto-langs)))
+    (setq eglox-global--removed-treesit-yaml nil)))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;; Deferred initialization
@@ -277,6 +330,7 @@ installed), plus eglox's project buffer saver."
   (cond
    (eglox-global-mode
     (eglox-modes-initialize)
+    (eglox-global--apply-yaml-preference)
     (if (featurep 'eglox)
         (eglox-global--ensure-setup)
       (add-hook 'prog-mode-hook #'eglox-global--mode-setup)
@@ -286,6 +340,7 @@ installed), plus eglox's project buffer saver."
         (advice-add cmd :before #'eglox-global--ensure-setup))))
    (t
     (eglox-global--remove-triggers)
+    (eglox-global--restore-yaml-preference)
     (setq eglox-global--initialized nil)
     (when (and (featurep 'eglox) eglox--global-active)
       (eglox--disable-global)
