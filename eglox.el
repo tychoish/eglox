@@ -1038,7 +1038,6 @@ Only called when `eglot' is loaded and `eglox-global-mode' is enabled."
   (when eglox-enable-project-mode
     (add-hook 'prog-mode-hook #'eglox--start-project-mode)
     (add-hook 'after-load-functions #'eglox--project-after-load)
-    (add-hook 'cmdr-spec-projectile-activate-hook #'eglox--start-project-mode)
     (when (featurep 'projectile)
       (eglox--start-project-mode)))
   (eglox--apply-settings)
@@ -1059,7 +1058,6 @@ Only called when `eglot' is loaded and `eglox-global-mode' is enabled."
   (setq eglox--pending-electric-pair-pairs nil)
   (remove-hook 'prog-mode-hook #'eglox--start-project-mode)
   (remove-hook 'after-load-functions #'eglox--project-after-load)
-  (remove-hook 'cmdr-spec-projectile-activate-hook #'eglox--start-project-mode)
   (when eglox--owns-electric-pair-mode
     (electric-pair-mode -1)
     (setq eglox--owns-electric-pair-mode nil))
