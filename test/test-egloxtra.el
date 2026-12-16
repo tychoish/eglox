@@ -11,7 +11,6 @@
 (require 'eglox)
 
 (defvar eglot-tempel-mode nil)
-(require 'cmdr-macros nil t)
 (require 'projectile nil t)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -418,14 +417,6 @@ transient project and cleans both up afterward."
                   sh-mode-hook))
     (should (or (memq #'eglox-ensure (symbol-value hook))
                 (memq #'eglot-ensure (symbol-value hook))))))
-
-(ert-deftest eglox/deferred-keymap-resolves ()
-  "Test deferred keymap lookup and resolution."
-  (let ((map (make-sparse-keymap)))
-    (cmdr-bind-deferred-keymap map "l" 'eglox 'eglox-global-map "eglot")
-    (let ((cmd (keymap-lookup map "l")))
-      (funcall cmd)
-      (should (eq (keymap-lookup map "l") eglox-global-map)))))
 
 (ert-deftest eglox/global-map-bindings ()
   "Test `eglox-global-map' contains expected bindings."

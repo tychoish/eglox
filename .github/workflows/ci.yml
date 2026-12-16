@@ -37,4 +37,4 @@ jobs:
         uses: tychoish/elisp-ci@main
         with:
           elpaish: true
-          dependencies: "projectile gen annotated-completing-read cmdr treesit-auto"
+          dependencies: "projectile gen annotated-completing-read treesit-auto"
